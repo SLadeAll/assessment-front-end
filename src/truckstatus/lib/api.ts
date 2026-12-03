@@ -1,8 +1,15 @@
 import type { MoveShipmentInput, NewShipmentInput, Shipment, ShipmentStats } from './shipments'
 
-/** URL base del backend de truckstatus (sin /api). */
+/** Backend desplegado (proyecto de Vercel "truckstatus", carpeta truckstatus/ de eld-backend). */
+const DEPLOYED_API_URL = 'https://truckstatus.vercel.app'
+
+/**
+ * URL base del backend de truckstatus (sin /api). Vite la fija al compilar:
+ * VITE_TRUCKSTATUS_API_URL si está definida (p. ej. http://localhost:3000 para
+ * un backend local); si no, el backend desplegado, también en `vite dev`.
+ */
 export const TRUCKSTATUS_API_URL = (
-  (import.meta.env.VITE_TRUCKSTATUS_API_URL as string | undefined) ?? 'http://localhost:3000'
+  (import.meta.env.VITE_TRUCKSTATUS_API_URL as string | undefined) || DEPLOYED_API_URL
 ).replace(/\/+$/, '')
 
 /** Error de la API con el mensaje del servidor ({ error }). */
