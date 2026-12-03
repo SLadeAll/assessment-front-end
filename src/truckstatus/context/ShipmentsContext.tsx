@@ -1,0 +1,210 @@
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { shipmentsApi } from '../lib/api'
+import {
+  applyMove,
+  formatClock,
+  isIncidentStage,
+  isMoving,
+  matchesFilter,
+  matchesQuery,
+  type Filter,
+  type MoveShipmentInput,
+  type NewShipmentInput,
+  type Shipment,
+  type Stage,
+} from '../lib/shipments'
+
+export interface PendingIncident {
+  shipment: Shipment
+  stage: Stage
+}
+
+interface ShipmentsContextValue {
+  shipments: Shipment[]
+  visibleShipments: Shipment[]
+  filter: Filter
+  query: string
+  lastUpdated: string
+  draggingId: string | null
+  pendingIncident: PendingIncident | null
+  isNewShipmentOpen: boolean
+  error: string | null
+  stats: { active: number; moving: number; alerts: number }
+  setFilter: (filter: Filter) => void
+  setQuery: (query: string) => void
+  refresh: () => void
+  setDraggingId: (id: string | null) => void
+  moveShipment: (id: string, stage: Stage) => void
+  confirmIncident: (description: string, correctedEta: string) => void
+  cancelIncident: () => void
+  openNewShipment: () => void
+  closeNewShipment: () => void
+  addShipment: (input: NewShipmentInput) => void
+  dismissError: () => void
+}
+
+const ShipmentsContext = createContext<ShipmentsContextValue | null>(null)
+
+/** Prefijo de los viajes creados localmente que el servidor aún no confirma. */
+const TEMP_ID_PREFIX = 'Nuevo-'
+
+const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : 'Ocurrió un error inesperado')
+
+export function ShipmentsProvider({ children }: { children: ReactNode }) {
+  const [shipments, setShipments] = useState<Shipment[]>([])
+  const [filter, setFilter] = useState<Filter>('Todos')
+  const [query, setQuery] = useState('')
+  const [lastUpdated, setLastUpdated] = useState('--:--')
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [pendingIncident, setPendingIncident] = useState<PendingIncident | null>(null)
+  const [isNewShipmentOpen, setNewShipmentOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const tempCounter = useRef(0)
+
+  /** Trae viajes y estadísticas del servidor. */
+  const load = useCallback(
+    () =>
+      Promise.all([shipmentsApi.list(), shipmentsApi.stats()]).then(([list, stats]) => {
+        setShipments(list)
+        setLastUpdated(formatClock(stats.lastUpdated))
+        setError(null)
+      }),
+    [],
+  )
+
+  useEffect(() => {
+    let active = true
+    load().catch((reason) => {
+      if (active) setError(`No se pudieron cargar los viajes: ${messageOf(reason)}`)
+    })
+    return () => {
+      active = false
+    }
+  }, [load])
+
+  const replace = useCallback(
+    (id: string, next: Shipment) => setShipments((prev) => prev.map((s) => (s.id === id ? next : s))),
+    [],
+  )
+
+  /** Aplica el cambio al instante y lo confirma con el servidor; si falla, lo revierte. */
+  const commitMove = useCallback(
+    (target: Shipment, input: MoveShipmentInput) => {
+      const result = applyMove(target, input)
+      if (result === null) return
+      if ('error' in result) {
+        setError(result.error)
+        return
+      }
+
+      replace(target.id, result)
+      shipmentsApi.move(target.id, input).then(
+        (saved) => replace(target.id, saved),
+        (reason) => {
+          replace(target.id, target)
+          setError(messageOf(reason))
+        },
+      )
+    },
+    [replace],
+  )
+
+  const moveShipment = useCallback(
+    (id: string, stage: Stage) => {
+      const shipment = shipments.find((s) => s.id === id)
+      if (!shipment || shipment.stage === stage) return
+      if (shipment.id.startsWith(TEMP_ID_PREFIX)) {
+        setError('Espera a que el viaje termine de guardarse para moverlo')
+        return
+      }
+      if (isIncidentStage(stage)) {
+        setPendingIncident({ shipment, stage })
+        return
+      }
+      commitMove(shipment, { stage })
+    },
+    [shipments, commitMove],
+  )
+
+  const confirmIncident = useCallback(
+    (description: string, correctedEta: string) => {
+      if (!pendingIncident) return
+      const { shipment: snapshot, stage } = pendingIncident
+      const target = shipments.find((s) => s.id === snapshot.id) ?? snapshot
+      setPendingIncident(null)
+      commitMove(target, { stage, description, correctedEta })
+    },
+    [pendingIncident, shipments, commitMove],
+  )
+
+  const addShipment = useCallback((input: NewShipmentInput) => {
+    tempCounter.current += 1
+    const tempId = `${TEMP_ID_PREFIX}${tempCounter.current}`
+    const now = new Date().toISOString()
+    const optimistic: Shipment = { ...input, id: tempId, alert: input.alert ?? false, incident: null, createdAt: now, updatedAt: now }
+
+    setShipments((prev) => [optimistic, ...prev])
+    setNewShipmentOpen(false)
+    shipmentsApi.create(input).then(
+      (saved) => setShipments((prev) => prev.map((s) => (s.id === tempId ? saved : s))),
+      (reason) => {
+        setShipments((prev) => prev.filter((s) => s.id !== tempId))
+        setError(messageOf(reason))
+      },
+    )
+  }, [])
+
+  const refresh = useCallback(() => {
+    load().catch((reason) => setError(messageOf(reason)))
+  }, [load])
+
+  const visibleShipments = useMemo(
+    () => shipments.filter((s) => matchesFilter(s, filter) && matchesQuery(s, query)),
+    [shipments, filter, query],
+  )
+
+  const stats = useMemo(
+    () => ({
+      active: shipments.filter((s) => s.stage !== 'Resguardado').length,
+      moving: shipments.filter(isMoving).length,
+      alerts: shipments.filter((s) => s.alert).length,
+    }),
+    [shipments],
+  )
+
+  const value = useMemo<ShipmentsContextValue>(
+    () => ({
+      shipments,
+      visibleShipments,
+      filter,
+      query,
+      lastUpdated,
+      draggingId,
+      pendingIncident,
+      isNewShipmentOpen,
+      error,
+      stats,
+      setFilter,
+      setQuery,
+      refresh,
+      setDraggingId,
+      moveShipment,
+      confirmIncident,
+      cancelIncident: () => setPendingIncident(null),
+      openNewShipment: () => setNewShipmentOpen(true),
+      closeNewShipment: () => setNewShipmentOpen(false),
+      addShipment,
+      dismissError: () => setError(null),
+    }),
+    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, error, stats, refresh, moveShipment, confirmIncident, addShipment],
+  )
+
+  return <ShipmentsContext.Provider value={value}>{children}</ShipmentsContext.Provider>
+}
+
+export function useShipments(): ShipmentsContextValue {
+  const ctx = useContext(ShipmentsContext)
+  if (!ctx) throw new Error('useShipments must be used inside <ShipmentsProvider>')
+  return ctx
+}

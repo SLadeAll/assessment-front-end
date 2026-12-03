@@ -6,6 +6,7 @@ import TripForm from './components/TripForm'
 import TripMap from './components/TripMap'
 import ELDLog from './components/ELDLog'
 import MexicanRouteAnalysis from './components/MexicanRouteAnalysis'
+import TruckStatusPage from './truckstatus/TruckStatusPage'
 
 const ORS_API_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjMxZDk5OTJjNGM5MDRkMWE5M2ExYzhjZGU0OTljZDhmIiwiaCI6Im11cm11cjY0In0='
 
@@ -368,6 +369,12 @@ function App() {
             >
               Análisis de Ruta
             </button>
+            <button
+              className={`nav-tab${activeView === 'truckstatus' ? ' nav-tab--active' : ''}`}
+              onClick={() => setActiveView('truckstatus')}
+            >
+              Seguimiento de Flota
+            </button>
           </div>
           <div className="navbar-right">
             {user && (
@@ -389,7 +396,9 @@ function App() {
         </div>
       </nav>
 
-      {activeView === 'route-analysis' ? (
+      {activeView === 'truckstatus' ? (
+        <TruckStatusPage />
+      ) : activeView === 'route-analysis' ? (
         <MexicanRouteAnalysis token={token} />
       ) : (
         <div className="app">
