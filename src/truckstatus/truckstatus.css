@@ -1,0 +1,924 @@
+/* ───────────────────────────────────────────────────────────
+   truckstatus — scoped under .ts-app so it never leaks into the
+   rest of the Trip Planner (and overrides its global button /
+   input rules from App.css).
+   ─────────────────────────────────────────────────────────── */
+
+/* Let the dashboard use the full width while it is mounted. */
+:root:has(.ts-app) #root {
+  max-width: none;
+  border-inline: 0;
+  text-align: left;
+  background: #f4f6f3;
+}
+
+.ts-app {
+  --paper: #f4f6f3;
+  --white: #fff;
+  --ink: #202a28;
+  --ink-soft: #46524f;
+  --muted: #7e8a86;
+  --line: #e1e7e2;
+  --line-strong: #cfd8d2;
+  --green: #176f5e;
+  --green-hover: #105d4e;
+  --accent: #35a882;
+  --coral: #d67b68;
+  --coral-strong: #b9573f;
+  --coral-soft: #fbefeb;
+  --focus: #17866f;
+  --shadow-sm: 0 1px 2px rgba(32, 42, 40, 0.04);
+  --shadow-md: 0 1px 2px rgba(32, 42, 40, 0.05), 0 6px 16px -8px rgba(32, 42, 40, 0.12);
+  --font-ui: 'Aptos', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Bahnschrift', 'Trebuchet MS', 'Segoe UI', sans-serif;
+
+  color-scheme: light;
+  min-height: 100svh;
+  background:
+    radial-gradient(900px 520px at 100% 0%, rgba(53, 168, 130, 0.09), transparent 70%),
+    var(--paper);
+  color: var(--ink);
+  font: 400 13px/1.45 var(--font-ui);
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.ts-app *,
+.ts-app *::before,
+.ts-app *::after {
+  box-sizing: border-box;
+}
+
+.ts-app p,
+.ts-app h1,
+.ts-app h2 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+/* Reset the global Trip Planner button look. */
+.ts-app button:hover,
+.ts-app button:active,
+.ts-app button:disabled {
+  /* Only undo what App.css's button:hover / :disabled add. */
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+}
+
+.ts-app button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
+  transform: none;
+  cursor: pointer;
+}
+
+.ts-app :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ts-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ts-shell {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 0 40px 28px;
+}
+
+/* ── Shared atoms ─────────────────────────────────────────── */
+.ts-app .ts-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ts-app .ts-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ts-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+.ts-dot--green { background: var(--accent); }
+.ts-dot--coral { background: var(--coral); }
+
+.ts-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e5efe9;
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ts-avatar--lg {
+  width: 32px;
+  height: 32px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 11px;
+}
+
+.ts-app .ts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ts-app .ts-btn--primary {
+  background: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.ts-app .ts-btn--primary:hover { background: var(--green-hover); }
+.ts-app .ts-btn--primary:disabled {
+  background: #a9c3bb;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: not-allowed;
+}
+.ts-app .ts-btn--ghost {
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.ts-app .ts-btn--ghost:hover { border-color: var(--muted); }
+
+.ts-app .ts-link-btn {
+  margin-top: 4px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 3px;
+}
+.ts-app .ts-link-btn:hover { color: var(--green-hover); text-decoration: underline; }
+
+/* ── Topbar ───────────────────────────────────────────────── */
+.ts-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ts-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ts-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--green);
+  color: var(--white);
+  transform: rotate(-8deg);
+  box-shadow: 0 2px 6px -2px rgba(23, 111, 94, 0.5);
+}
+.ts-logo-mark svg { transform: rotate(8deg); }
+.ts-logo-text {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.ts-logo-text b { font-weight: 700; color: var(--ink); }
+.ts-logo-text span { color: var(--muted); }
+
+.ts-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ts-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.ts-live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ts-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ts-pulse 1.8s ease-out infinite;
+}
+@keyframes ts-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+.ts-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+
+/* ── Page heading ─────────────────────────────────────────── */
+.ts-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 0 24px;
+}
+.ts-app .ts-title {
+  margin: 8px 0 6px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.ts-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ── Overview ─────────────────────────────────────────────── */
+.ts-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
+}
+.ts-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 16px 20px;
+}
+.ts-stat + .ts-stat { border-left: 1px solid var(--line); }
+.ts-app .ts-stat-value {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ts-app .ts-stat-value--coral { color: var(--coral-strong); }
+.ts-stat-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Board tools ──────────────────────────────────────────── */
+.ts-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 24px 0 16px;
+}
+.ts-segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ts-app .ts-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+.ts-app .ts-segment:hover { color: var(--ink); }
+.ts-app .ts-segment[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.ts-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  max-width: 380px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+}
+.ts-search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(23, 134, 111, 0.15);
+}
+.ts-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.ts-search input::placeholder { color: var(--muted); }
+.ts-search input:focus-visible { outline: none; }
+.ts-search kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  font: 600 10px var(--font-ui);
+  color: var(--muted);
+}
+.ts-visible-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ── Stage accents ────────────────────────────────────────── */
+.stage-1  { --stage: #8a9a95; }
+.stage-2  { --stage: #4f7fb8; }
+.stage-3  { --stage: #35a882; }
+.stage-4  { --stage: #2c8c9c; }
+.stage-5  { --stage: #c99a3e; }
+.stage-6  { --stage: #7f9a46; }
+.stage-7  { --stage: #7a6fb4; }
+.stage-8  { --stage: #176f5e; }
+.stage-9  { --stage: #d67b68; }
+.stage-10 { --stage: #8c4b4b; }
+
+/* ── Board & lanes ────────────────────────────────────────── */
+.ts-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(264px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.ts-lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  scroll-snap-align: start;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.ts-lane.is-drop-target {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--stage) 45%, var(--line));
+  background: color-mix(in srgb, var(--stage) 4%, rgba(255, 255, 255, 0.7));
+}
+.ts-lane.is-over {
+  border-style: solid;
+  border-color: var(--stage);
+  background: color-mix(in srgb, var(--stage) 9%, var(--white));
+  box-shadow: inset 0 0 0 1px var(--stage);
+}
+
+.ts-lane-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px;
+}
+.ts-lane-index {
+  font: 600 10px var(--font-display);
+  color: var(--stage);
+  letter-spacing: 0.06em;
+}
+.ts-app .ts-lane-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-lane-count {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--stage) 12%, var(--white));
+  color: color-mix(in srgb, var(--stage) 80%, var(--ink));
+  font: 600 10px var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.ts-lane-progress {
+  height: 2px;
+  margin: 0 12px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.ts-lane-progress span {
+  display: block;
+  height: 100%;
+  background: var(--stage);
+}
+.ts-lane-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.ts-lane-empty {
+  display: grid;
+  place-content: center;
+  flex: 1;
+  gap: 2px;
+  min-height: 120px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ts-lane-empty p:first-child { color: var(--ink-soft); font-weight: 500; }
+.ts-lane-empty p:last-child { font-size: 11px; }
+
+/* ── Shipment card ────────────────────────────────────────── */
+.ts-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  transition: box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.ts-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+.ts-card:active { cursor: grabbing; }
+.ts-card.has-alert { border-left: 3px solid var(--coral); padding-left: 10px; }
+.ts-card.has-incident { border-color: color-mix(in srgb, var(--coral) 35%, var(--line)); }
+.ts-card.is-dragging { opacity: 0.45; box-shadow: none; }
+
+.ts-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+}
+.ts-card-id {
+  font: 600 12px var(--font-display);
+  letter-spacing: 0.02em;
+}
+.ts-tag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ts-tag--coral { background: var(--coral-soft); color: var(--coral-strong); }
+.ts-app .ts-more-btn {
+  padding: 0 6px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0.1em;
+}
+.ts-app .ts-more-btn:hover { background: var(--paper); color: var(--ink); }
+
+.ts-route {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+}
+.ts-route-line {
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.ts-route-stop {
+  position: relative;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.ts-route-dot {
+  position: absolute;
+  left: -14px;
+  top: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+  background: var(--white);
+}
+.ts-route-dot--end {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.ts-card-ref {
+  font-size: 11px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.ts-card-ref .ts-label { margin-right: 4px; }
+
+.ts-incident {
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--stage) 9%, var(--white));
+  border-left: 2px solid var(--stage);
+}
+.ts-incident-stage {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--stage) 85%, var(--ink));
+}
+.ts-incident-text {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.ts-card-driver {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.ts-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.ts-eta { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ts-eta s { color: var(--muted); margin-right: 2px; }
+.ts-eta b { color: var(--ink); font-weight: 600; font-size: 12px; }
+
+.ts-card-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ts-card-status select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 12px var(--font-ui);
+  cursor: pointer;
+}
+.ts-card-status select:hover { border-color: var(--line-strong); }
+
+/* ── Footer ───────────────────────────────────────────────── */
+.ts-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Modals ───────────────────────────────────────────────── */
+.ts-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20000; /* above the Trip Planner's sticky navbar */
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: rgba(32, 42, 40, 0.32);
+  animation: ts-fade 0.18s ease-out;
+}
+.ts-modal {
+  width: 100%;
+  max-width: 560px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 24px 48px -16px rgba(32, 42, 40, 0.28);
+  animation: ts-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-align: left;
+}
+@keyframes ts-fade { from { opacity: 0; } }
+@keyframes ts-rise { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ts-scrim,
+  .ts-modal,
+  .ts-live-dot::after { animation: none; }
+}
+
+.ts-modal-form {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+}
+.ts-modal-head { display: grid; gap: 6px; }
+.ts-app .ts-modal-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.ts-modal-stage { color: color-mix(in srgb, var(--stage, var(--ink)) 85%, var(--ink)); }
+
+.ts-fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.ts-fieldset legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0;
+}
+.ts-fieldset legend + * { clear: both; }
+
+.ts-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ts-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ts-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ts-app .ts-field input,
+.ts-app .ts-field select,
+.ts-app .ts-field textarea {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 13px var(--font-ui);
+  outline: none;
+}
+.ts-app .ts-field textarea {
+  height: auto;
+  min-height: 92px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.ts-app .ts-field input::placeholder,
+.ts-app .ts-field textarea::placeholder { color: #a5afab; }
+.ts-app .ts-field input:focus,
+.ts-app .ts-field select:focus,
+.ts-app .ts-field textarea:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(23, 134, 111, 0.15);
+}
+.ts-app .ts-field input[readonly] {
+  background: var(--paper);
+  color: var(--muted);
+}
+.ts-app .ts-field [aria-invalid='true'] {
+  border-color: var(--coral-strong);
+}
+.ts-app .ts-field [aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px rgba(185, 87, 63, 0.15);
+}
+.ts-field-error {
+  font-size: 11px;
+  color: var(--coral-strong);
+}
+
+.ts-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ts-check input {
+  position: absolute;
+  opacity: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.ts-check-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--white);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.ts-check-box::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid var(--white);
+  border-bottom: 2px solid var(--white);
+  transform: translateY(-1px) rotate(-45deg);
+  opacity: 0;
+}
+.ts-check input:checked + .ts-check-box {
+  background: var(--green);
+  border-color: var(--green);
+}
+.ts-check input:checked + .ts-check-box::after { opacity: 1; }
+.ts-check input:focus-visible + .ts-check-box {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ts-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .ts-shell { padding: 0 24px 24px; }
+  .ts-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ts-stat:nth-child(3) { border-left: 0; }
+  .ts-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+
+@media (max-width: 720px) {
+  .ts-shell { padding: 0 16px 20px; }
+  .ts-live { display: none; }
+  .ts-live + .ts-divider { display: none; }
+  .ts-heading { flex-direction: column; align-items: stretch; padding: 24px 0 18px; }
+  .ts-app .ts-title { font-size: 24px; }
+  .ts-tools { align-items: stretch; }
+  .ts-segmented { width: 100%; }
+  .ts-app .ts-segment { flex: 1; justify-content: center; padding: 0 6px; }
+  .ts-search { max-width: none; flex-basis: 100%; }
+  .ts-search kbd { display: none; }
+  .ts-visible-count { margin-left: 0; }
+  .ts-board { grid-auto-columns: minmax(248px, 82vw); }
+  .ts-footer { flex-direction: column; }
+}
+
+@media (max-width: 480px) {
+  .ts-stat { padding: 12px 14px; }
+  .ts-app .ts-stat-value { font-size: 22px; }
+  .ts-field-row { grid-template-columns: 1fr; }
+  .ts-modal-form { padding: 18px; }
+  .ts-modal-actions { flex-direction: column-reverse; }
+  .ts-app .ts-modal-actions .ts-btn { width: 100%; }
+}
+
+/* ── Error toast (fallos de la API; el cambio ya se revirtió) ── */
+.ts-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20001; /* sobre los modales */
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(calc(100% - 40px), 380px);
+  padding: 11px 12px;
+  border: 1px solid #ecc9bf;
+  border-radius: 6px;
+  background: var(--coral-soft);
+  color: var(--coral-strong);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  box-shadow: var(--shadow-md);
+  animation: ts-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ts-toast p {
+  flex: 1;
+  margin: 0;
+}
+.ts-app .ts-toast-close {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}

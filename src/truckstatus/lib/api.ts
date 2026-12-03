@@ -1,0 +1,44 @@
+import type { MoveShipmentInput, NewShipmentInput, Shipment, ShipmentStats } from './shipments'
+
+/** URL base del backend de truckstatus (sin /api). */
+export const TRUCKSTATUS_API_URL = (
+  (import.meta.env.VITE_TRUCKSTATUS_API_URL as string | undefined) ?? 'http://localhost:3000'
+).replace(/\/+$/, '')
+
+/** Error de la API con el mensaje del servidor ({ error }). */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${TRUCKSTATUS_API_URL}/api${path}`, {
+      ...init,
+      cache: 'no-store',
+      headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+    })
+  } catch {
+    throw new ApiError('No hay conexión con el servidor de seguimiento', 0)
+  }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null
+    throw new ApiError(body?.error ?? `Error ${response.status}`, response.status)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+export const shipmentsApi = {
+  list: () => request<Shipment[]>('/shipments'),
+  stats: () => request<ShipmentStats>('/stats'),
+  create: (input: NewShipmentInput) => request<Shipment>('/shipments', { method: 'POST', body: JSON.stringify(input) }),
+  move: (id: string, input: MoveShipmentInput) =>
+    request<Shipment>(`/shipments/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(input) }),
+}
