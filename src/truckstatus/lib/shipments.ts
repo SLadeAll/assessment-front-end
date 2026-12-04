@@ -115,10 +115,14 @@ export const shipmentCopyText = (s: Shipment): string => {
   return [
     `Eco: ${s.vehicle}`,
     `Referencia: ${s.reference}`,
+    // Sin cliente capturado, la línea se omite.
+    s.client?.trim() && `Cliente: ${s.client.trim()}`,
     `Conductor: ${s.driver}`,
     `Destino: ${s.destination}`,
     `Estatus: ${location ? `${s.stage} - ${location}` : s.stage}`,
-  ].join('\n')
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export const padCount = (n: number): string => String(n).padStart(2, '0')
