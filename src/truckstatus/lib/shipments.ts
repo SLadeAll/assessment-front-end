@@ -21,6 +21,10 @@ export const INCIDENT_STAGES: readonly Stage[] = ['Retrasado', 'Inhabilitado']
 export const FILTERS = ['Todos', 'Con alerta', 'En movimiento'] as const
 export type Filter = (typeof FILTERS)[number]
 
+/** Tipo de carga: "Contenedores" lleva el texto de contenedores; "Carga suelta" no. */
+export const CARGO_TYPES = ['Contenedores', 'Carga suelta'] as const
+export type CargoType = (typeof CARGO_TYPES)[number]
+
 export interface Incident {
   stage: Stage
   description: string
@@ -39,6 +43,11 @@ export interface Shipment {
   stage: Stage
   alert: boolean
   incident: Incident | null
+  cargoType: CargoType
+  /** Contenedores (texto libre) si cargoType = "Contenedores"; null en carga suelta. */
+  containers: string | null
+  /** Última ubicación reportada; sólo se captura en viajes activos. */
+  lastLocation: string | null
   /** ISO 8601. */
   createdAt: string
   /** ISO 8601. */
@@ -55,7 +64,14 @@ export interface NewShipmentInput {
   eta: string
   stage: Stage
   alert?: boolean
+  cargoType: CargoType
+  /** Obligatorio si cargoType = "Contenedores". */
+  containers?: string | null
+  lastLocation?: string | null
 }
+
+/** Cuerpo de PATCH /api/shipments/:id. La etapa sólo cambia con /move. */
+export type ShipmentUpdateInput = Partial<Omit<NewShipmentInput, 'stage'>>
 
 /** Cuerpo de POST /api/shipments/:id/move. */
 export interface MoveShipmentInput {
@@ -82,6 +98,25 @@ export const isIncidentStage = (stage: Stage): boolean => INCIDENT_STAGES.includ
 
 export const isMoving = (s: Pick<Shipment, 'stage'>): boolean =>
   s.stage === 'En camino' || s.stage === 'En retorno'
+
+/** Activo = todavía no está en resguardo. */
+export const isActive = (s: Pick<Shipment, 'stage'>): boolean => s.stage !== 'Resguardado'
+
+/** Lo que se muestra como carga: los contenedores, o "Carga Suelta". */
+export const cargoLabel = (s: Pick<Shipment, 'cargoType' | 'containers'>): string =>
+  s.cargoType === 'Contenedores' ? (s.containers ?? '') : 'Carga Suelta'
+
+/** Texto que copia el botón "Copy" de la tarjeta. */
+export const shipmentCopyText = (s: Shipment): string => {
+  const location = s.lastLocation?.trim()
+  return [
+    `Eco: ${s.vehicle}`,
+    `Referencia: ${s.reference}`,
+    `Conductor: ${s.driver}`,
+    `Destino: ${s.destination}`,
+    `Estatus: ${location ? `${s.stage} - ${location}` : s.stage}`,
+  ].join('\n')
+}
 
 export const padCount = (n: number): string => String(n).padStart(2, '0')
 

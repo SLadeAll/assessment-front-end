@@ -1,12 +1,23 @@
-import { useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useShipments } from '../context/ShipmentsContext'
-import { STAGES, initials, stageClass, type Shipment, type Stage } from '../lib/shipments'
+import {
+  STAGES,
+  cargoLabel,
+  initials,
+  isActive,
+  shipmentCopyText,
+  stageClass,
+  type Shipment,
+  type Stage,
+} from '../lib/shipments'
 
 export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
-  const { draggingId, setDraggingId, moveShipment } = useShipments()
+  const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment } = useShipments()
   const selectId = useId()
   const selectRef = useRef<HTMLSelectElement>(null)
-  const { id, reference, origin, destination, driver, vehicle, eta, stage, alert, incident } = shipment
+  // Mientras se escribe en la tarjeta no se puede arrastrar (si no, el texto no se selecciona).
+  const [isTyping, setTyping] = useState(false)
+  const { id, reference, origin, destination, driver, vehicle, eta, stage, alert, incident, cargoType, lastLocation } = shipment
 
   const classes = [
     'ts-card',
@@ -20,7 +31,7 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
   return (
     <article
       className={classes}
-      draggable
+      draggable={!isTyping}
       aria-label={`${id}, ${origin} a ${destination}`}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', id)
@@ -60,6 +71,9 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
 
       <p className="ts-card-ref">
         <span className="ts-label">Carga</span> {reference}
+      </p>
+      <p className="ts-card-ref ts-card-cargo">
+        <span className="ts-label">{cargoType === 'Contenedores' ? 'Contenedores' : 'Tipo'}</span> {cargoLabel(shipment)}
       </p>
 
       {incident && (
@@ -106,6 +120,113 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
           ))}
         </select>
       </div>
+
+      {isActive(shipment) && (
+        <LastLocationField
+          // Si el valor guardado cambia (servidor o reversión), el borrador se reinicia.
+          key={lastLocation ?? ''}
+          shipmentId={id}
+          value={lastLocation ?? ''}
+          onTyping={setTyping}
+          onSave={(next) => updateShipment(id, { lastLocation: next || null })}
+        />
+      )}
+
+      <div className="ts-card-actions">
+        <button type="button" className="ts-card-action" onClick={() => openEditShipment(id)} aria-label={`Editar ${id}`}>
+          Editar
+        </button>
+        <CopyButton text={shipmentCopyText(shipment)} label={`Copiar datos de ${id}`} />
+      </div>
     </article>
   )
+}
+
+interface LastLocationFieldProps {
+  shipmentId: string
+  value: string
+  onTyping: (typing: boolean) => void
+  onSave: (value: string) => void
+}
+
+/** Caja "Last location": se guarda al salir del campo o con Enter; Escape descarta. */
+function LastLocationField({ shipmentId, value, onTyping, onSave }: LastLocationFieldProps) {
+  const inputId = useId()
+  const [draft, setDraft] = useState(value)
+  const skipSave = useRef(false)
+
+  const commit = () => {
+    onTyping(false)
+    if (skipSave.current) {
+      skipSave.current = false
+      return
+    }
+    const next = draft.trim()
+    if (next !== value) onSave(next)
+  }
+
+  return (
+    <div className="ts-card-location">
+      <label className="ts-label" htmlFor={inputId}>
+        Last location
+      </label>
+      <input
+        id={inputId}
+        type="text"
+        value={draft}
+        maxLength={200}
+        placeholder="Ej. Km 85, caseta Palmillas"
+        aria-label={`Last location de ${shipmentId}`}
+        onFocus={() => onTyping(true)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            skipSave.current = true
+            setDraft(value)
+            e.currentTarget.blur()
+          }
+        }}
+      />
+    </div>
+  )
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  return (
+    <button
+      type="button"
+      className="ts-card-action"
+      aria-label={label}
+      onClick={() => copyToClipboard(text).then(() => setCopied(true))}
+    >
+      <span aria-live="polite">{copied ? 'Copiado ✓' : 'Copy'}</span>
+    </button>
+  )
+}
+
+/** Clipboard API; en contextos sin HTTPS cae al método con textarea. */
+async function copyToClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    document.execCommand('copy')
+    area.remove()
+  }
 }

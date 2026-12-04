@@ -12,6 +12,7 @@ import {
   type MoveShipmentInput,
   type NewShipmentInput,
   type Shipment,
+  type ShipmentUpdateInput,
   type Stage,
 } from '../lib/shipments'
 
@@ -29,6 +30,8 @@ interface ShipmentsContextValue {
   draggingId: string | null
   pendingIncident: PendingIncident | null
   isNewShipmentOpen: boolean
+  /** Viaje abierto en el formulario de edición. */
+  editingShipment: Shipment | null
   error: string | null
   stats: { active: number; moving: number; alerts: number }
   setFilter: (filter: Filter) => void
@@ -41,6 +44,10 @@ interface ShipmentsContextValue {
   openNewShipment: () => void
   closeNewShipment: () => void
   addShipment: (input: NewShipmentInput) => void
+  openEditShipment: (id: string) => void
+  closeEditShipment: () => void
+  /** Guarda cambios de campos (no de etapa) con actualización optimista. */
+  updateShipment: (id: string, patch: ShipmentUpdateInput) => void
   dismissError: () => void
 }
 
@@ -59,6 +66,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [pendingIncident, setPendingIncident] = useState<PendingIncident | null>(null)
   const [isNewShipmentOpen, setNewShipmentOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const tempCounter = useRef(0)
 
@@ -142,7 +150,16 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
     tempCounter.current += 1
     const tempId = `${TEMP_ID_PREFIX}${tempCounter.current}`
     const now = new Date().toISOString()
-    const optimistic: Shipment = { ...input, id: tempId, alert: input.alert ?? false, incident: null, createdAt: now, updatedAt: now }
+    const optimistic: Shipment = {
+      ...input,
+      id: tempId,
+      alert: input.alert ?? false,
+      incident: null,
+      containers: input.cargoType === 'Contenedores' ? (input.containers ?? null) : null,
+      lastLocation: input.lastLocation ?? null,
+      createdAt: now,
+      updatedAt: now,
+    }
 
     setShipments((prev) => [optimistic, ...prev])
     setNewShipmentOpen(false)
@@ -154,6 +171,37 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       },
     )
   }, [])
+
+  const openEditShipment = useCallback((id: string) => {
+    if (id.startsWith(TEMP_ID_PREFIX)) {
+      setError('Espera a que el viaje termine de guardarse para editarlo')
+      return
+    }
+    setEditingId(id)
+  }, [])
+
+  const updateShipment = useCallback(
+    (id: string, patch: ShipmentUpdateInput) => {
+      const target = shipments.find((s) => s.id === id)
+      if (!target) return
+      if (id.startsWith(TEMP_ID_PREFIX)) {
+        setError('Espera a que el viaje termine de guardarse para editarlo')
+        return
+      }
+      const optimistic: Shipment = { ...target, ...patch, alert: patch.alert ?? target.alert }
+      if (optimistic.cargoType === 'Carga suelta') optimistic.containers = null
+
+      replace(id, optimistic)
+      shipmentsApi.update(id, patch).then(
+        (saved) => replace(id, saved),
+        (reason) => {
+          replace(id, target)
+          setError(messageOf(reason))
+        },
+      )
+    },
+    [shipments, replace],
+  )
 
   const refresh = useCallback(() => {
     load().catch((reason) => setError(messageOf(reason)))
@@ -173,6 +221,8 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
     [shipments],
   )
 
+  const editingShipment = useMemo(() => shipments.find((s) => s.id === editingId) ?? null, [shipments, editingId])
+
   const value = useMemo<ShipmentsContextValue>(
     () => ({
       shipments,
@@ -183,6 +233,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       draggingId,
       pendingIncident,
       isNewShipmentOpen,
+      editingShipment,
       error,
       stats,
       setFilter,
@@ -195,9 +246,12 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       openNewShipment: () => setNewShipmentOpen(true),
       closeNewShipment: () => setNewShipmentOpen(false),
       addShipment,
+      openEditShipment,
+      closeEditShipment: () => setEditingId(null),
+      updateShipment,
       dismissError: () => setError(null),
     }),
-    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, error, stats, refresh, moveShipment, confirmIncident, addShipment],
+    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, editingShipment, error, stats, refresh, moveShipment, confirmIncident, addShipment, openEditShipment, updateShipment],
   )
 
   return <ShipmentsContext.Provider value={value}>{children}</ShipmentsContext.Provider>

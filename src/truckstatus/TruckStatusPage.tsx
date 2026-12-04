@@ -7,6 +7,7 @@ import Board from './components/Board'
 import BoardFooter from './components/BoardFooter'
 import NewShipmentModal from './components/NewShipmentModal'
 import IncidentModal from './components/IncidentModal'
+import EditShipmentModal from './components/EditShipmentModal'
 import ErrorToast from './components/ErrorToast'
 import './truckstatus.css'
 
@@ -25,6 +26,7 @@ export default function TruckStatusPage() {
           <BoardFooter />
         </div>
         <NewShipmentModal />
+        <EditShipmentModal />
         <IncidentModal />
         <ErrorToast />
       </div>
