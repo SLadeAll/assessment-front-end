@@ -1,4 +1,12 @@
-import type { MoveShipmentInput, NewShipmentInput, Shipment, ShipmentStats, ShipmentUpdateInput } from './shipments'
+import type {
+  ListStatus,
+  MoveShipmentInput,
+  NewShipmentInput,
+  Shipment,
+  ShipmentEvent,
+  ShipmentStats,
+  ShipmentUpdateInput,
+} from './shipments'
 
 /** Backend desplegado (proyecto de Vercel "truckstatus", carpeta truckstatus/ de eld-backend). */
 const DEPLOYED_API_URL = 'https://truckstatus.vercel.app'
@@ -43,11 +51,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const shipmentsApi = {
-  list: () => request<Shipment[]>('/shipments'),
+  /** Por omisión, los viajes abiertos (los del tablero). */
+  list: (status: ListStatus = 'abiertos') => request<Shipment[]>(`/shipments?status=${status}`),
   stats: () => request<ShipmentStats>('/stats'),
   create: (input: NewShipmentInput) => request<Shipment>('/shipments', { method: 'POST', body: JSON.stringify(input) }),
   update: (id: string, patch: ShipmentUpdateInput) =>
     request<Shipment>(`/shipments/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  events: (id: string) => request<ShipmentEvent[]>(`/shipments/${encodeURIComponent(id)}/events`),
+  finish: (id: string) => request<Shipment>(`/shipments/${encodeURIComponent(id)}/finish`, { method: 'POST' }),
   move: (id: string, input: MoveShipmentInput) =>
     request<Shipment>(`/shipments/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(input) }),
 }

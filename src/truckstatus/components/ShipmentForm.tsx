@@ -11,6 +11,7 @@ export interface ShipmentFormValues {
   destination: string
   driver: string
   vehicle: string
+  client: string
   eta: string
   stage: Stage
   alert: boolean
@@ -18,8 +19,8 @@ export interface ShipmentFormValues {
   containers: string
 }
 
-type TextField = 'reference' | 'origin' | 'destination' | 'driver' | 'vehicle' | 'eta' | 'containers'
-const REQUIRED: TextField[] = ['reference', 'origin', 'destination', 'driver', 'vehicle', 'eta']
+type TextField = 'reference' | 'origin' | 'destination' | 'driver' | 'vehicle' | 'client' | 'eta' | 'containers'
+const REQUIRED: TextField[] = ['reference', 'client', 'origin', 'destination', 'driver', 'vehicle', 'eta']
 
 interface ShipmentFormProps {
   initial: ShipmentFormValues
@@ -57,11 +58,16 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
       destination: form.destination.trim(),
       driver: form.driver.trim(),
       vehicle: form.vehicle.trim(),
+      client: form.client.trim(),
       containers: form.cargoType === 'Contenedores' ? form.containers.trim() : '',
     })
   }
 
-  const field = (key: TextField, label: string, props: { type?: string; placeholder?: string; autoFocus?: boolean } = {}) => {
+  const field = (
+    key: TextField,
+    label: string,
+    props: { type?: string; placeholder?: string; autoFocus?: boolean } = {},
+  ) => {
     const id = `${uid}-${key}`
     const invalid = Boolean(touched[key]) && form[key].trim() === ''
     return (
@@ -100,7 +106,10 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
 
         <fieldset className="ts-fieldset">
           <legend className="ts-label">Datos de la carga</legend>
-          {field('reference', 'Referencia de carga', { placeholder: 'REF-90400' })}
+          <div className="ts-field-row">
+            {field('reference', 'Referencia de carga', { placeholder: 'REF-90400' })}
+            {field('client', 'Cliente', { placeholder: 'Nombre del cliente' })}
+          </div>
           <div className="ts-field-row">
             {field('origin', 'Origen', { placeholder: 'Monterrey, NL' })}
             {field('destination', 'Destino', { placeholder: 'Laredo, TX' })}

@@ -7,6 +7,7 @@ const EMPTY: ShipmentFormValues = {
   destination: '',
   driver: '',
   vehicle: '',
+  client: '',
   eta: '',
   stage: 'Sin salida',
   alert: false,

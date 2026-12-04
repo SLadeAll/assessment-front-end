@@ -32,6 +32,8 @@ interface ShipmentsContextValue {
   isNewShipmentOpen: boolean
   /** Viaje abierto en el formulario de edición. */
   editingShipment: Shipment | null
+  /** Viaje que espera confirmación para finalizarse. */
+  finishingShipment: Shipment | null
   error: string | null
   stats: { active: number; moving: number; alerts: number }
   setFilter: (filter: Filter) => void
@@ -48,6 +50,10 @@ interface ShipmentsContextValue {
   closeEditShipment: () => void
   /** Guarda cambios de campos (no de etapa) con actualización optimista. */
   updateShipment: (id: string, patch: ShipmentUpdateInput) => void
+  requestFinish: (id: string) => void
+  cancelFinish: () => void
+  /** Saca el viaje del tablero y lo pasa al historial; si el servidor falla, vuelve a su lugar. */
+  confirmFinish: () => void
   dismissError: () => void
 }
 
@@ -67,6 +73,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
   const [pendingIncident, setPendingIncident] = useState<PendingIncident | null>(null)
   const [isNewShipmentOpen, setNewShipmentOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [finishingId, setFinishingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const tempCounter = useRef(0)
 
@@ -155,8 +162,10 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       id: tempId,
       alert: input.alert ?? false,
       incident: null,
+      client: input.client,
       containers: input.cargoType === 'Contenedores' ? (input.containers ?? null) : null,
       lastLocation: input.lastLocation ?? null,
+      finishedAt: null,
       createdAt: now,
       updatedAt: now,
     }
@@ -203,6 +212,33 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
     [shipments, replace],
   )
 
+  const requestFinish = useCallback((id: string) => {
+    if (id.startsWith(TEMP_ID_PREFIX)) {
+      setError('Espera a que el viaje termine de guardarse para finalizarlo')
+      return
+    }
+    setFinishingId(id)
+  }, [])
+
+  const confirmFinish = useCallback(() => {
+    const id = finishingId
+    setFinishingId(null)
+    const index = shipments.findIndex((s) => s.id === id)
+    if (!id || index === -1) return
+    const target = shipments[index]
+
+    setShipments((prev) => prev.filter((s) => s.id !== id))
+    shipmentsApi.finish(id).catch((reason) => {
+      setShipments((prev) => {
+        if (prev.some((s) => s.id === id)) return prev
+        const next = [...prev]
+        next.splice(Math.min(index, next.length), 0, target)
+        return next
+      })
+      setError(messageOf(reason))
+    })
+  }, [finishingId, shipments])
+
   const refresh = useCallback(() => {
     load().catch((reason) => setError(messageOf(reason)))
   }, [load])
@@ -222,6 +258,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
   )
 
   const editingShipment = useMemo(() => shipments.find((s) => s.id === editingId) ?? null, [shipments, editingId])
+  const finishingShipment = useMemo(() => shipments.find((s) => s.id === finishingId) ?? null, [shipments, finishingId])
 
   const value = useMemo<ShipmentsContextValue>(
     () => ({
@@ -234,6 +271,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       pendingIncident,
       isNewShipmentOpen,
       editingShipment,
+      finishingShipment,
       error,
       stats,
       setFilter,
@@ -249,9 +287,12 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       openEditShipment,
       closeEditShipment: () => setEditingId(null),
       updateShipment,
+      requestFinish,
+      cancelFinish: () => setFinishingId(null),
+      confirmFinish,
       dismissError: () => setError(null),
     }),
-    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, editingShipment, error, stats, refresh, moveShipment, confirmIncident, addShipment, openEditShipment, updateShipment],
+    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, editingShipment, finishingShipment, error, stats, refresh, moveShipment, confirmIncident, addShipment, openEditShipment, updateShipment, requestFinish, confirmFinish],
   )
 
   return <ShipmentsContext.Provider value={value}>{children}</ShipmentsContext.Provider>

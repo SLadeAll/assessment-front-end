@@ -19,6 +19,9 @@ export type Stage = (typeof STAGES)[number]
 export const INCIDENT_STAGES: readonly Stage[] = ['Retrasado', 'Inhabilitado']
 
 export const FILTERS = ['Todos', 'Con alerta', 'En movimiento'] as const
+
+/** GET /api/shipments?status=: tablero (abiertos), historial (finalizados) o ambos. */
+export type ListStatus = 'abiertos' | 'finalizados' | 'todos'
 export type Filter = (typeof FILTERS)[number]
 
 /** Tipo de carga: "Contenedores" lleva el texto de contenedores; "Carga suelta" no. */
@@ -38,6 +41,8 @@ export interface Shipment {
   destination: string
   driver: string
   vehicle: string
+  /** Cliente de la carga. Obligatorio en viajes nuevos; null sólo en viajes anteriores al campo. */
+  client: string | null
   /** "HH:MM", 24 h. */
   eta: string
   stage: Stage
@@ -48,6 +53,8 @@ export interface Shipment {
   containers: string | null
   /** Última ubicación reportada; sólo se captura en viajes activos. */
   lastLocation: string | null
+  /** ISO 8601: cuándo se finalizó (pasa al historial); null mientras sigue en el tablero. */
+  finishedAt: string | null
   /** ISO 8601. */
   createdAt: string
   /** ISO 8601. */
@@ -64,6 +71,7 @@ export interface NewShipmentInput {
   eta: string
   stage: Stage
   alert?: boolean
+  client: string
   cargoType: CargoType
   /** Obligatorio si cargoType = "Contenedores". */
   containers?: string | null
@@ -78,6 +86,20 @@ export interface MoveShipmentInput {
   stage: Stage
   description?: string
   correctedEta?: string
+}
+
+/** Un cambio de etapa (GET /api/shipments/:id/events). */
+export interface ShipmentEvent {
+  id: number
+  shipmentId: string
+  fromStage: Stage
+  toStage: Stage
+  /** Descripción del incidente; null en cambios normales. */
+  description: string | null
+  previousEta: string
+  newEta: string
+  /** ISO 8601. */
+  createdAt: string
 }
 
 export interface ShipmentStats {
@@ -112,10 +134,14 @@ export const shipmentCopyText = (s: Shipment): string => {
   return [
     `Eco: ${s.vehicle}`,
     `Referencia: ${s.reference}`,
+    // Sin cliente capturado, la línea se omite.
+    s.client?.trim() && `Cliente: ${s.client.trim()}`,
     `Conductor: ${s.driver}`,
     `Destino: ${s.destination}`,
     `Estatus: ${location ? `${s.stage} - ${location}` : s.stage}`,
-  ].join('\n')
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export const padCount = (n: number): string => String(n).padStart(2, '0')
@@ -138,10 +164,22 @@ export const formatClock = (date: Date | string): string =>
     timeZone: 'America/Mexico_City',
   })
 
+/** Fecha y hora "04 dic 2026, 14:30" en la zona horaria de operación (CST). */
+export const formatDateTime = (date: Date | string): string =>
+  new Date(date).toLocaleString('es-MX', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Mexico_City',
+  })
+
 export const matchesQuery = (s: Shipment, query: string): boolean => {
   const q = query.trim().toLocaleLowerCase('es-MX')
   if (!q) return true
-  return [s.id, s.reference, s.origin, s.destination, s.driver].some((field) =>
+  return [s.id, s.reference, s.origin, s.destination, s.driver, s.client ?? ''].some((field) =>
     field.toLocaleLowerCase('es-MX').includes(q),
   )
 }
