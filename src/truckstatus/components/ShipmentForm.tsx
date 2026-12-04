@@ -20,7 +20,7 @@ export interface ShipmentFormValues {
 }
 
 type TextField = 'reference' | 'origin' | 'destination' | 'driver' | 'vehicle' | 'client' | 'eta' | 'containers'
-const REQUIRED: TextField[] = ['reference', 'origin', 'destination', 'driver', 'vehicle', 'eta']
+const REQUIRED: TextField[] = ['reference', 'client', 'origin', 'destination', 'driver', 'vehicle', 'eta']
 
 interface ShipmentFormProps {
   initial: ShipmentFormValues
@@ -66,10 +66,10 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
   const field = (
     key: TextField,
     label: string,
-    props: { type?: string; placeholder?: string; autoFocus?: boolean; optional?: boolean } = {},
+    props: { type?: string; placeholder?: string; autoFocus?: boolean } = {},
   ) => {
     const id = `${uid}-${key}`
-    const invalid = !props.optional && Boolean(touched[key]) && form[key].trim() === ''
+    const invalid = Boolean(touched[key]) && form[key].trim() === ''
     return (
       <div className="ts-field">
         <label htmlFor={id}>{label}</label>
@@ -79,7 +79,7 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
           type={props.type ?? 'text'}
           placeholder={props.placeholder}
           value={form[key]}
-          required={!props.optional}
+          required
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-err` : undefined}
           onChange={(e) => set(key, e.target.value)}
@@ -108,7 +108,7 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
           <legend className="ts-label">Datos de la carga</legend>
           <div className="ts-field-row">
             {field('reference', 'Referencia de carga', { placeholder: 'REF-90400' })}
-            {field('client', 'Cliente', { placeholder: 'Nombre del cliente', optional: true })}
+            {field('client', 'Cliente', { placeholder: 'Nombre del cliente' })}
           </div>
           <div className="ts-field-row">
             {field('origin', 'Origen', { placeholder: 'Monterrey, NL' })}

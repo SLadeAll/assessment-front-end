@@ -38,7 +38,7 @@ export interface Shipment {
   destination: string
   driver: string
   vehicle: string
-  /** Cliente de la carga; null si no se capturó. */
+  /** Cliente de la carga. Obligatorio en viajes nuevos; null sólo en viajes anteriores al campo. */
   client: string | null
   /** "HH:MM", 24 h. */
   eta: string
@@ -66,7 +66,7 @@ export interface NewShipmentInput {
   eta: string
   stage: Stage
   alert?: boolean
-  client?: string | null
+  client: string
   cargoType: CargoType
   /** Obligatorio si cargoType = "Contenedores". */
   containers?: string | null

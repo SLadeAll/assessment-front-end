@@ -35,7 +35,7 @@ export default function EditShipmentModal() {
           destination: values.destination,
           driver: values.driver,
           vehicle: values.vehicle,
-          client: values.client || null,
+          client: values.client,
           eta: values.eta,
           alert: values.alert,
           cargoType: values.cargoType,

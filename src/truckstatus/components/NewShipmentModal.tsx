@@ -32,7 +32,7 @@ export default function NewShipmentModal() {
       showStage
       onClose={closeNewShipment}
       onSubmit={({ containers, ...values }) =>
-        addShipment({ ...values, client: values.client || null, containers: values.cargoType === 'Contenedores' ? containers : null })
+        addShipment({ ...values, containers: values.cargoType === 'Contenedores' ? containers : null })
       }
     />
   )
