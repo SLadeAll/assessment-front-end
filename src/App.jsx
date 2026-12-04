@@ -7,6 +7,7 @@ import TripMap from './components/TripMap'
 import ELDLog from './components/ELDLog'
 import MexicanRouteAnalysis from './components/MexicanRouteAnalysis'
 import TruckStatusPage from './truckstatus/TruckStatusPage'
+import TripHistoryPage from './truckstatus/TripHistoryPage'
 
 const ORS_API_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjMxZDk5OTJjNGM5MDRkMWE5M2ExYzhjZGU0OTljZDhmIiwiaCI6Im11cm11cjY0In0='
 
@@ -64,7 +65,8 @@ function App() {
     return saved ? JSON.parse(saved) : null
   })
   const [showAuth, setShowAuth] = useState(false)
-  const [activeView, setActiveView] = useState('trip-planner')
+  // Trip Planner y Análisis de Ruta están ocultos: su código sigue aquí, pero no tienen pestaña.
+  const [activeView, setActiveView] = useState('truckstatus')
 
   const isAuthenticated = Boolean(token)
 
@@ -358,22 +360,16 @@ function App() {
           <h1 className="navbar-brand">Trip Planner</h1>
           <div className="nav-tabs">
             <button
-              className={`nav-tab${activeView === 'trip-planner' ? ' nav-tab--active' : ''}`}
-              onClick={() => setActiveView('trip-planner')}
-            >
-              Trip Planner
-            </button>
-            <button
-              className={`nav-tab${activeView === 'route-analysis' ? ' nav-tab--active' : ''}`}
-              onClick={() => setActiveView('route-analysis')}
-            >
-              Análisis de Ruta
-            </button>
-            <button
               className={`nav-tab${activeView === 'truckstatus' ? ' nav-tab--active' : ''}`}
               onClick={() => setActiveView('truckstatus')}
             >
               Seguimiento de Flota
+            </button>
+            <button
+              className={`nav-tab${activeView === 'trip-history' ? ' nav-tab--active' : ''}`}
+              onClick={() => setActiveView('trip-history')}
+            >
+              Historial de Viajes
             </button>
           </div>
           <div className="navbar-right">
@@ -398,6 +394,8 @@ function App() {
 
       {activeView === 'truckstatus' ? (
         <TruckStatusPage />
+      ) : activeView === 'trip-history' ? (
+        <TripHistoryPage />
       ) : activeView === 'route-analysis' ? (
         <MexicanRouteAnalysis token={token} />
       ) : (

@@ -704,6 +704,15 @@
   transition: border-color 0.15s, background-color 0.15s;
 }
 .ts-app .ts-card-action:hover { border-color: var(--line-strong); background: var(--paper); }
+.ts-app .ts-card-action--finish { color: var(--ink-soft); }
+.ts-app .ts-card-action--finish:hover { color: var(--ink); }
+
+.ts-modal-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.ts-modal-text b { color: var(--ink); font-weight: 600; }
 
 /* ── Footer ───────────────────────────────────────────────── */
 .ts-footer {
@@ -896,6 +905,100 @@
   border-top: 1px solid var(--line);
 }
 
+/* ── Historial de viajes ──────────────────────────────────── */
+.ts-history-wrap {
+  overflow-x: auto;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
+}
+.ts-app .ts-history {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.ts-app .ts-history th,
+.ts-app .ts-history td {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  vertical-align: middle;
+}
+.ts-app .ts-history thead th {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ts-app .ts-history tbody tr:last-child > * { border-bottom: 0; }
+.ts-app .ts-history tbody tr:hover > *,
+.ts-app .ts-history tr.is-open > * { background: color-mix(in srgb, var(--paper) 70%, var(--white)); }
+.ts-app .ts-history .ts-history-id {
+  font: 600 12px var(--font-display);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ts-history-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-history-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ts-history-stage::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--stage);
+}
+.ts-history-actions { white-space: nowrap; }
+.ts-history-actions .ts-card-action { width: 76px; flex: none; }
+.ts-history-actions .ts-card-action + .ts-card-action { margin-left: 6px; }
+.ts-app .ts-history tr.ts-history-detail > td {
+  padding: 4px 16px 16px;
+  background: color-mix(in srgb, var(--paper) 70%, var(--white));
+}
+
+.ts-history-message {
+  padding: 16px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ts-history-message--error { color: var(--coral-strong); }
+
+.ts-timeline { display: grid; gap: 10px; }
+.ts-app .ts-timeline ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-app .ts-timeline li {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 2px 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--stage, var(--line-strong));
+}
+.ts-timeline-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ts-timeline li b { color: var(--ink); font-weight: 600; }
+.ts-timeline-eta { color: var(--muted); }
+.ts-timeline-note {
+  grid-column: 2;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .ts-shell { padding: 0 24px 24px; }
@@ -918,6 +1021,8 @@
   .ts-visible-count { margin-left: 0; }
   .ts-board { grid-auto-columns: minmax(248px, 82vw); }
   .ts-footer { flex-direction: column; }
+  .ts-app .ts-timeline li { grid-template-columns: 1fr; }
+  .ts-timeline-note { grid-column: 1; }
 }
 
 @media (max-width: 480px) {

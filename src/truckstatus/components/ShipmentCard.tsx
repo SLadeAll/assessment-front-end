@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useShipments } from '../context/ShipmentsContext'
+import CopyButton from './CopyButton'
 import {
   STAGES,
   cargoLabel,
@@ -12,7 +13,7 @@ import {
 } from '../lib/shipments'
 
 export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
-  const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment } = useShipments()
+  const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment, requestFinish } = useShipments()
   const selectId = useId()
   const selectRef = useRef<HTMLSelectElement>(null)
   // Mientras se escribe en la tarjeta no se puede arrastrar (si no, el texto no se selecciona).
@@ -142,6 +143,14 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
           Editar
         </button>
         <CopyButton text={shipmentCopyText(shipment)} label={`Copiar datos de ${id}`} />
+        <button
+          type="button"
+          className="ts-card-action ts-card-action--finish"
+          onClick={() => requestFinish(id)}
+          aria-label={`Finalizar ${id}`}
+        >
+          Finalizar
+        </button>
       </div>
     </article>
   )
@@ -196,42 +205,4 @@ function LastLocationField({ shipmentId, value, onTyping, onSave }: LastLocation
       />
     </div>
   )
-}
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  return (
-    <button
-      type="button"
-      className="ts-card-action"
-      aria-label={label}
-      onClick={() => copyToClipboard(text).then(() => setCopied(true))}
-    >
-      <span aria-live="polite">{copied ? 'Copiado ✓' : 'Copy'}</span>
-    </button>
-  )
-}
-
-/** Clipboard API; en contextos sin HTTPS cae al método con textarea. */
-async function copyToClipboard(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    const area = document.createElement('textarea')
-    area.value = text
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    document.execCommand('copy')
-    area.remove()
-  }
 }

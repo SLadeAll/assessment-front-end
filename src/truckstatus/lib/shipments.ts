@@ -19,6 +19,9 @@ export type Stage = (typeof STAGES)[number]
 export const INCIDENT_STAGES: readonly Stage[] = ['Retrasado', 'Inhabilitado']
 
 export const FILTERS = ['Todos', 'Con alerta', 'En movimiento'] as const
+
+/** GET /api/shipments?status=: tablero (abiertos), historial (finalizados) o ambos. */
+export type ListStatus = 'abiertos' | 'finalizados' | 'todos'
 export type Filter = (typeof FILTERS)[number]
 
 /** Tipo de carga: "Contenedores" lleva el texto de contenedores; "Carga suelta" no. */
@@ -50,6 +53,8 @@ export interface Shipment {
   containers: string | null
   /** Última ubicación reportada; sólo se captura en viajes activos. */
   lastLocation: string | null
+  /** ISO 8601: cuándo se finalizó (pasa al historial); null mientras sigue en el tablero. */
+  finishedAt: string | null
   /** ISO 8601. */
   createdAt: string
   /** ISO 8601. */
@@ -81,6 +86,20 @@ export interface MoveShipmentInput {
   stage: Stage
   description?: string
   correctedEta?: string
+}
+
+/** Un cambio de etapa (GET /api/shipments/:id/events). */
+export interface ShipmentEvent {
+  id: number
+  shipmentId: string
+  fromStage: Stage
+  toStage: Stage
+  /** Descripción del incidente; null en cambios normales. */
+  description: string | null
+  previousEta: string
+  newEta: string
+  /** ISO 8601. */
+  createdAt: string
 }
 
 export interface ShipmentStats {
@@ -139,6 +158,18 @@ export const initials = (name: string): string =>
 /** Hora "HH:MM" en la zona horaria de operación (CST). */
 export const formatClock = (date: Date | string): string =>
   new Date(date).toLocaleTimeString('es-MX', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Mexico_City',
+  })
+
+/** Fecha y hora "04 dic 2026, 14:30" en la zona horaria de operación (CST). */
+export const formatDateTime = (date: Date | string): string =>
+  new Date(date).toLocaleString('es-MX', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
