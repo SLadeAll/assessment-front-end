@@ -17,7 +17,7 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
   const selectRef = useRef<HTMLSelectElement>(null)
   // Mientras se escribe en la tarjeta no se puede arrastrar (si no, el texto no se selecciona).
   const [isTyping, setTyping] = useState(false)
-  const { id, reference, origin, destination, driver, vehicle, eta, stage, alert, incident, cargoType, lastLocation } = shipment
+  const { id, reference, origin, destination, driver, vehicle, client, eta, stage, alert, incident, cargoType, lastLocation } = shipment
 
   const classes = [
     'ts-card',
@@ -72,6 +72,11 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
       <p className="ts-card-ref">
         <span className="ts-label">Carga</span> {reference}
       </p>
+      {client && (
+        <p className="ts-card-ref ts-card-cargo">
+          <span className="ts-label">Cliente</span> {client}
+        </p>
+      )}
       <p className="ts-card-ref ts-card-cargo">
         <span className="ts-label">{cargoType === 'Contenedores' ? 'Contenedores' : 'Tipo'}</span> {cargoLabel(shipment)}
       </p>

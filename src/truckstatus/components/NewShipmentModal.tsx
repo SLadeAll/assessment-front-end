@@ -7,6 +7,7 @@ const EMPTY: ShipmentFormValues = {
   destination: '',
   driver: '',
   vehicle: '',
+  client: '',
   eta: '',
   stage: 'Sin salida',
   alert: false,
@@ -31,7 +32,7 @@ export default function NewShipmentModal() {
       showStage
       onClose={closeNewShipment}
       onSubmit={({ containers, ...values }) =>
-        addShipment({ ...values, containers: values.cargoType === 'Contenedores' ? containers : null })
+        addShipment({ ...values, client: values.client || null, containers: values.cargoType === 'Contenedores' ? containers : null })
       }
     />
   )

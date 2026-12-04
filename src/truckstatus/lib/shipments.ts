@@ -38,6 +38,8 @@ export interface Shipment {
   destination: string
   driver: string
   vehicle: string
+  /** Cliente de la carga; null si no se capturó. */
+  client: string | null
   /** "HH:MM", 24 h. */
   eta: string
   stage: Stage
@@ -64,6 +66,7 @@ export interface NewShipmentInput {
   eta: string
   stage: Stage
   alert?: boolean
+  client?: string | null
   cargoType: CargoType
   /** Obligatorio si cargoType = "Contenedores". */
   containers?: string | null
@@ -141,7 +144,7 @@ export const formatClock = (date: Date | string): string =>
 export const matchesQuery = (s: Shipment, query: string): boolean => {
   const q = query.trim().toLocaleLowerCase('es-MX')
   if (!q) return true
-  return [s.id, s.reference, s.origin, s.destination, s.driver].some((field) =>
+  return [s.id, s.reference, s.origin, s.destination, s.driver, s.client ?? ''].some((field) =>
     field.toLocaleLowerCase('es-MX').includes(q),
   )
 }

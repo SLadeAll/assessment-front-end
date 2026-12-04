@@ -155,6 +155,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       id: tempId,
       alert: input.alert ?? false,
       incident: null,
+      client: input.client ?? null,
       containers: input.cargoType === 'Contenedores' ? (input.containers ?? null) : null,
       lastLocation: input.lastLocation ?? null,
       createdAt: now,
