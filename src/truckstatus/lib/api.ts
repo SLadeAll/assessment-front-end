@@ -1,4 +1,4 @@
-import type { MoveShipmentInput, NewShipmentInput, Shipment, ShipmentStats } from './shipments'
+import type { MoveShipmentInput, NewShipmentInput, Shipment, ShipmentStats, ShipmentUpdateInput } from './shipments'
 
 /** Backend desplegado (proyecto de Vercel "truckstatus", carpeta truckstatus/ de eld-backend). */
 const DEPLOYED_API_URL = 'https://truckstatus.vercel.app'
@@ -46,6 +46,8 @@ export const shipmentsApi = {
   list: () => request<Shipment[]>('/shipments'),
   stats: () => request<ShipmentStats>('/stats'),
   create: (input: NewShipmentInput) => request<Shipment>('/shipments', { method: 'POST', body: JSON.stringify(input) }),
+  update: (id: string, patch: ShipmentUpdateInput) =>
+    request<Shipment>(`/shipments/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   move: (id: string, input: MoveShipmentInput) =>
     request<Shipment>(`/shipments/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(input) }),
 }
