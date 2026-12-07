@@ -47,9 +47,15 @@ export const formatLongDate = (date: Date, timeZone = OPERATION_TIME_ZONE): stri
   )} ${part(date, { year: 'numeric' }, timeZone)}`
 
 /** "04 dic 2026" a partir de una clave de día. */
-const formatKey = (key: string) => {
+export const formatKey = (key: string) => {
   const date = fromKey(key)
   return `${part(date, { day: '2-digit' }, 'UTC')} ${part(date, { month: 'short' }, 'UTC')} ${part(date, { year: 'numeric' }, 'UTC')}`
+}
+
+/** "04 dic" a partir de una clave de día (para tarjetas). */
+export const formatShortKey = (key: string) => {
+  const date = fromKey(key)
+  return `${part(date, { day: '2-digit' }, 'UTC')} ${part(date, { month: 'short' }, 'UTC')}`
 }
 
 export const PERIODS = ['Todos', 'Mes', 'Semana', 'Día'] as const

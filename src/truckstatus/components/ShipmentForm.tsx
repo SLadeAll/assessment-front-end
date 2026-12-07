@@ -14,14 +14,15 @@ export interface ShipmentFormValues {
   vehicle: string
   client: string
   eta: string
+  arrivalDate: string
   stage: Stage
   alert: boolean
   cargoType: CargoType
   containers: string
 }
 
-type TextField = 'reference' | 'origin' | 'destination' | 'driver' | 'vehicle' | 'client' | 'eta' | 'containers'
-const REQUIRED: TextField[] = ['reference', 'client', 'origin', 'destination', 'driver', 'vehicle', 'eta']
+type TextField = 'reference' | 'origin' | 'destination' | 'driver' | 'vehicle' | 'client' | 'eta' | 'arrivalDate' | 'containers'
+const REQUIRED: TextField[] = ['reference', 'client', 'origin', 'destination', 'driver', 'vehicle', 'arrivalDate', 'eta']
 
 interface ShipmentFormProps {
   initial: ShipmentFormValues
@@ -147,6 +148,7 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
             {field('vehicle', 'Vehículo', { placeholder: 'T-18 · 53 ft' })}
           </div>
           <div className="ts-field-row">
+            {field('arrivalDate', 'Fecha de llegada', { type: 'date' })}
             <div className="ts-field">
               <label htmlFor={`${uid}-eta`}>ETA</label>
               <EtaPicker
@@ -163,7 +165,9 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
                 </p>
               )}
             </div>
-            {showStage && (
+          </div>
+          {showStage && (
+            <div className="ts-field-row">
               <div className="ts-field">
                 <label htmlFor={`${uid}-stage`}>Etapa inicial</label>
                 <select id={`${uid}-stage`} value={form.stage} onChange={(e) => set('stage', e.target.value as Stage)}>
@@ -174,8 +178,8 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
                   ))}
                 </select>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </fieldset>
 
         <label className="ts-check">

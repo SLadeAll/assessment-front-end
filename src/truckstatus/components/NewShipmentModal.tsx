@@ -1,7 +1,9 @@
 import { useShipments } from '../context/ShipmentsContext'
+import { todayKey } from '../lib/dates'
 import ShipmentForm, { type ShipmentFormValues } from './ShipmentForm'
 
-const EMPTY: ShipmentFormValues = {
+/** Formulario vacío; la fecha de llegada parte de hoy. */
+const empty = (): ShipmentFormValues => ({
   reference: '',
   origin: '',
   destination: '',
@@ -9,11 +11,12 @@ const EMPTY: ShipmentFormValues = {
   vehicle: '',
   client: '',
   eta: '',
+  arrivalDate: todayKey(),
   stage: 'Sin salida',
   alert: false,
   cargoType: 'Carga suelta',
   containers: '',
-}
+})
 
 export default function NewShipmentModal() {
   const { isNewShipmentOpen, addShipment, closeNewShipment } = useShipments()
@@ -21,7 +24,7 @@ export default function NewShipmentModal() {
 
   return (
     <ShipmentForm
-      initial={EMPTY}
+      initial={empty()}
       eyebrow="Nuevo viaje"
       title="Registrar nuevo viaje"
       submitLabel={
