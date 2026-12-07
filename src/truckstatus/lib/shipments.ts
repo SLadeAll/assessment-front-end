@@ -139,6 +139,8 @@ export const shipmentCopyText = (s: Shipment): string => {
     `Referencia: ${s.reference}`,
     // Sin cliente capturado, la línea se omite.
     s.client?.trim() && `Cliente: ${s.client.trim()}`,
+    // Contenedores sólo en carga contenerizada; en carga suelta la línea se omite.
+    s.cargoType === 'Contenedores' && s.containers?.trim() && `Contenedores: ${s.containers.trim()}`,
     `Conductor: ${s.driver}`,
     `Destino: ${s.destination}`,
     `Estatus: ${location ? `${s.stage} - ${location}` : s.stage}`,
