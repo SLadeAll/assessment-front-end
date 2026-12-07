@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { CARGO_TYPES, INCIDENT_STAGES, STAGES, type CargoType, type Stage } from '../lib/shipments'
+import EtaPicker from './EtaPicker'
 import Modal from './Modal'
 
 // Incident stages need a description, so they are not offered as an initial stage.
@@ -146,7 +147,22 @@ export default function ShipmentForm({ initial, eyebrow, title, submitLabel, sho
             {field('vehicle', 'Vehículo', { placeholder: 'T-18 · 53 ft' })}
           </div>
           <div className="ts-field-row">
-            {field('eta', 'ETA', { type: 'time' })}
+            <div className="ts-field">
+              <label htmlFor={`${uid}-eta`}>ETA</label>
+              <EtaPicker
+                id={`${uid}-eta`}
+                value={form.eta}
+                onChange={(eta) => set('eta', eta)}
+                onBlur={() => setTouched((t) => ({ ...t, eta: true }))}
+                invalid={Boolean(touched.eta) && form.eta === ''}
+                describedBy={touched.eta && form.eta === '' ? `${uid}-eta-err` : undefined}
+              />
+              {touched.eta && form.eta === '' && (
+                <p id={`${uid}-eta-err`} className="ts-field-error">
+                  Campo obligatorio.
+                </p>
+              )}
+            </div>
             {showStage && (
               <div className="ts-field">
                 <label htmlFor={`${uid}-stage`}>Etapa inicial</label>

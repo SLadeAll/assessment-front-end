@@ -549,16 +549,6 @@
   text-transform: uppercase;
 }
 .ts-tag--coral { background: var(--coral-soft); color: var(--coral-strong); }
-.ts-app .ts-more-btn {
-  padding: 0 6px;
-  height: 20px;
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0.1em;
-}
-.ts-app .ts-more-btn:hover { background: var(--paper); color: var(--ink); }
 
 .ts-route {
   position: relative;
@@ -802,6 +792,14 @@
   font-weight: 600;
   color: var(--ink-soft);
 }
+.ts-eta-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
 .ts-field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -966,6 +964,36 @@
 .ts-app .ts-history tr.ts-history-detail > td {
   padding: 4px 16px 16px;
   background: color-mix(in srgb, var(--paper) 70%, var(--white));
+}
+
+.ts-period-tools { padding-top: 0; }
+.ts-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ts-app .ts-period-step { flex: none; width: 32px; height: 32px; font-size: 16px; }
+.ts-app .ts-period-today { flex: none; width: auto; height: 32px; padding: 0 12px; }
+.ts-app .ts-period-date input {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font: 400 12px var(--font-ui);
+  outline: none;
+}
+.ts-app .ts-period-date input:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(23, 134, 111, 0.15);
+}
+.ts-period-label {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .ts-history-message {

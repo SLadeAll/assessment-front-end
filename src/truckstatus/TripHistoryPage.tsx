@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import Topbar from './components/Topbar'
 import CopyButton from './components/CopyButton'
 import { shipmentsApi } from './lib/api'
+import { PERIODS, dateKey, periodRange, shiftAnchor, todayKey, type Period } from './lib/dates'
 import {
   cargoLabel,
   formatDateTime,
@@ -22,6 +23,8 @@ export default function TripHistoryPage() {
   const [trips, setTrips] = useState<Shipment[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [period, setPeriod] = useState<Period>('Todos')
+  const [anchor, setAnchor] = useState(todayKey)
   const [openId, setOpenId] = useState<string | null>(null)
   const [events, setEvents] = useState<Record<string, EventsState>>({})
 
@@ -61,7 +64,15 @@ export default function TripHistoryPage() {
     )
   }
 
-  const visible = useMemo(() => (trips ?? []).filter((t) => matchesQuery(t, query)), [trips, query])
+  const range = useMemo(() => periodRange(period, anchor), [period, anchor])
+  const visible = useMemo(() => {
+    const inRange = (trip: Shipment) => {
+      if (!range) return true
+      const day = dateKey(trip.finishedAt ?? trip.updatedAt)
+      return day >= range.from && day <= range.to
+    }
+    return (trips ?? []).filter((t) => inRange(t) && matchesQuery(t, query))
+  }, [trips, query, range])
 
   return (
     <div className="ts-app" lang="es">
@@ -95,7 +106,46 @@ export default function TripHistoryPage() {
             </label>
             <p className="ts-visible-count" aria-live="polite">
               {visible.length} {visible.length === 1 ? 'viaje' : 'viajes'}
+              {range && ` · ${range.label}`}
             </p>
+          </section>
+
+          <section className="ts-tools ts-period-tools" aria-label="Filtrar por fecha de finalización">
+            <div className="ts-segmented" role="group" aria-label="Periodo">
+              {PERIODS.map((p) => (
+                <button key={p} type="button" className="ts-segment" aria-pressed={period === p} onClick={() => setPeriod(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            {range && (
+              <div className="ts-period">
+                <button
+                  type="button"
+                  className="ts-card-action ts-period-step"
+                  aria-label="Periodo anterior"
+                  onClick={() => setAnchor((a) => shiftAnchor(period, a, -1))}
+                >
+                  ‹
+                </button>
+                <label className="ts-period-date">
+                  <span className="ts-visually-hidden">Fecha del periodo</span>
+                  <input type="date" value={anchor} required onChange={(e) => e.target.value && setAnchor(e.target.value)} />
+                </label>
+                <button
+                  type="button"
+                  className="ts-card-action ts-period-step"
+                  aria-label="Periodo siguiente"
+                  onClick={() => setAnchor((a) => shiftAnchor(period, a, 1))}
+                >
+                  ›
+                </button>
+                <button type="button" className="ts-card-action ts-period-today" onClick={() => setAnchor(todayKey())}>
+                  Hoy
+                </button>
+                <p className="ts-period-label">{range.label}</p>
+              </div>
+            )}
           </section>
 
           {error && (
@@ -110,7 +160,9 @@ export default function TripHistoryPage() {
             <p className="ts-history-message">
               {trips.length === 0
                 ? 'Todavía no hay viajes finalizados. Usa “Finalizar” en una tarjeta del tablero para pasarla aquí.'
-                : 'Ningún viaje coincide con la búsqueda.'}
+                : range
+                  ? `Ningún viaje finalizado en “${range.label}”${query ? ' que coincida con la búsqueda' : ''}.`
+                  : 'Ningún viaje coincide con la búsqueda.'}
             </p>
           )}
 

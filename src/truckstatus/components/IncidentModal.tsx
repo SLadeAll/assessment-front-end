@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useShipments, type PendingIncident } from '../context/ShipmentsContext'
 import { stageClass } from '../lib/shipments'
+import EtaPicker from './EtaPicker'
 import Modal from './Modal'
 
 export default function IncidentModal() {
@@ -69,12 +70,7 @@ function IncidentForm({ pending }: { pending: PendingIncident }) {
           </div>
           <div className="ts-field">
             <label htmlFor={`${uid}-new-eta`}>ETA corregida</label>
-            <input
-              id={`${uid}-new-eta`}
-              type="time"
-              value={correctedEta}
-              onChange={(e) => setCorrectedEta(e.target.value)}
-            />
+            <EtaPicker id={`${uid}-new-eta`} value={correctedEta} onChange={setCorrectedEta} />
           </div>
         </div>
 
