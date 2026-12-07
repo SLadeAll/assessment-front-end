@@ -15,7 +15,6 @@ import {
 export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
   const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment, requestFinish } = useShipments()
   const selectId = useId()
-  const selectRef = useRef<HTMLSelectElement>(null)
   // Mientras se escribe en la tarjeta no se puede arrastrar (si no, el texto no se selecciona).
   const [isTyping, setTyping] = useState(false)
   const { id, reference, origin, destination, driver, vehicle, client, eta, stage, alert, incident, cargoType, lastLocation } = shipment
@@ -43,18 +42,7 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
     >
       <div className="ts-card-head">
         <span className="ts-card-id">{id}</span>
-        {alert ? (
-          <span className="ts-tag ts-tag--coral">Atención</span>
-        ) : (
-          <button
-            type="button"
-            className="ts-more-btn"
-            aria-label={`Cambiar etapa de ${id}`}
-            onClick={() => selectRef.current?.focus()}
-          >
-            ···
-          </button>
-        )}
+        {alert && <span className="ts-tag ts-tag--coral">Atención</span>}
       </div>
 
       <div className="ts-route">
@@ -115,7 +103,6 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
         </label>
         <select
           id={selectId}
-          ref={selectRef}
           value={stage}
           onChange={(e) => moveShipment(id, e.target.value as Stage)}
         >
