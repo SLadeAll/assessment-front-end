@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useShipments } from '../context/ShipmentsContext'
 import CopyButton from './CopyButton'
+import { formatShortKey } from '../lib/dates'
 import {
   STAGES,
   cargoLabel,
@@ -13,17 +14,21 @@ import {
 } from '../lib/shipments'
 
 export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
-  const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment, requestFinish } = useShipments()
+  const { draggingId, setDraggingId, moveShipment, openEditShipment, updateShipment, requestFinish, collapsedIds, toggleCollapsed } =
+    useShipments()
   const selectId = useId()
   // Mientras se escribe en la tarjeta no se puede arrastrar (si no, el texto no se selecciona).
   const [isTyping, setTyping] = useState(false)
-  const { id, reference, origin, destination, driver, vehicle, client, eta, stage, alert, incident, cargoType, lastLocation } = shipment
+  const { id, reference, origin, destination, driver, vehicle, client, eta, arrivalDate, stage, alert, incident, cargoType, lastLocation } =
+    shipment
+  const collapsed = collapsedIds.has(id)
 
   const classes = [
     'ts-card',
     alert && 'has-alert',
     incident && 'has-incident',
     draggingId === id && 'is-dragging',
+    collapsed && 'is-collapsed',
   ]
     .filter(Boolean)
     .join(' ')
@@ -41,9 +46,29 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
       onDragEnd={() => setDraggingId(null)}
     >
       <div className="ts-card-head">
-        <span className="ts-card-id">{id}</span>
+        <button
+          type="button"
+          className="ts-collapse-btn"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? `Expandir ${id}` : `Contraer ${id}`}
+          onClick={() => toggleCollapsed(id)}
+        >
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+        {/* Contraída sólo muestra referencia, vehículo y ETA. */}
+        <span className="ts-card-id">{collapsed ? reference : id}</span>
         {alert && <span className="ts-tag ts-tag--coral">Atención</span>}
       </div>
+
+      {collapsed ? (
+        <div className="ts-card-meta ts-card-meta--compact">
+          <span>{vehicle}</span>
+          <Eta eta={eta} arrivalDate={arrivalDate} previousEta={incident?.previousEta} />
+        </div>
+      ) : (
+        <>
 
       <div className="ts-route">
         <span className="ts-route-line" aria-hidden="true" />
@@ -86,15 +111,7 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
 
       <div className="ts-card-meta">
         <span>{vehicle}</span>
-        <span className="ts-eta">
-          <span className="ts-label">ETA</span>{' '}
-          {incident && incident.previousEta !== eta && (
-            <>
-              <s aria-label={`ETA anterior ${incident.previousEta}`}>{incident.previousEta}</s>{' '}
-            </>
-          )}
-          <b>{eta}</b>
-        </span>
+        <Eta eta={eta} arrivalDate={arrivalDate} previousEta={incident?.previousEta} />
       </div>
 
       <div className="ts-card-status">
@@ -139,7 +156,24 @@ export default function ShipmentCard({ shipment }: { shipment: Shipment }) {
           Finalizar
         </button>
       </div>
+        </>
+      )}
     </article>
+  )
+}
+
+/** "ETA 04 dic 14:30"; con incidente, la hora anterior tachada. */
+function Eta({ eta, arrivalDate, previousEta }: { eta: string; arrivalDate: string | null; previousEta?: string }) {
+  return (
+    <span className="ts-eta">
+      <span className="ts-label">ETA</span> {arrivalDate && <span className="ts-eta-date">{formatShortKey(arrivalDate)} </span>}
+      {previousEta && previousEta !== eta && (
+        <>
+          <s aria-label={`ETA anterior ${previousEta}`}>{previousEta}</s>{' '}
+        </>
+      )}
+      <b>{eta}</b>
+    </span>
   )
 }
 

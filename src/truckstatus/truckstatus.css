@@ -391,6 +391,8 @@
   font: 600 10px var(--font-ui);
   color: var(--muted);
 }
+.ts-app .ts-btn--sm { height: 30px; padding: 0 12px; font-size: 12px; }
+
 .ts-visible-count {
   margin-left: auto;
   font-size: 12px;
@@ -410,6 +412,32 @@
 .stage-10 { --stage: #8c4b4b; }
 
 /* ── Board & lanes ────────────────────────────────────────── */
+.ts-board-frame {
+  position: relative;
+}
+.ts-app .ts-board-arrow {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-md);
+  color: var(--green);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.ts-app .ts-board-arrow:hover { background: var(--paper); }
+.ts-app .ts-board-arrow:disabled { opacity: 0; pointer-events: none; }
+.ts-board-arrow--left { left: -14px; }
+.ts-board-arrow--right { right: -14px; }
+
 .ts-board {
   display: grid;
   grid-auto-flow: column;
@@ -533,9 +561,26 @@
 .ts-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   min-height: 20px;
 }
+.ts-card-head .ts-tag { margin-left: auto; }
+.ts-app .ts-collapse-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ts-app .ts-collapse-btn:hover { background: var(--paper); color: var(--ink); }
+.ts-collapse-btn svg { transform: rotate(90deg); transition: transform 0.15s; }
+.ts-card.is-collapsed .ts-collapse-btn svg { transform: none; }
+.ts-card.is-collapsed { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+.ts-card-meta--compact { padding-top: 0; border-top: 0; }
+.ts-eta-date { color: var(--ink-soft); }
 .ts-card-id {
   font: 600 12px var(--font-display);
   letter-spacing: 0.02em;

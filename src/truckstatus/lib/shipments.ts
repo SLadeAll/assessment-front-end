@@ -45,6 +45,8 @@ export interface Shipment {
   client: string | null
   /** "HH:MM", 24 h. */
   eta: string
+  /** Fecha de llegada "YYYY-MM-DD"; null sólo en viajes anteriores al campo. */
+  arrivalDate: string | null
   stage: Stage
   alert: boolean
   incident: Incident | null
@@ -69,6 +71,7 @@ export interface NewShipmentInput {
   driver: string
   vehicle: string
   eta: string
+  arrivalDate: string
   stage: Stage
   alert?: boolean
   client: string

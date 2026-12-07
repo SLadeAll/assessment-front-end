@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import Topbar from './components/Topbar'
 import CopyButton from './components/CopyButton'
 import { shipmentsApi } from './lib/api'
-import { PERIODS, dateKey, periodRange, shiftAnchor, todayKey, type Period } from './lib/dates'
+import { PERIODS, dateKey, formatKey, periodRange, shiftAnchor, todayKey, type Period } from './lib/dates'
 import {
   cargoLabel,
   formatDateTime,
@@ -178,6 +178,7 @@ export default function TripHistoryPage() {
                     <th scope="col">Conductor</th>
                     <th scope="col">Eco</th>
                     <th scope="col">Carga</th>
+                    <th scope="col">Llegada (ETA)</th>
                     <th scope="col">Etapa final</th>
                     <th scope="col">Finalizado</th>
                     <th scope="col">
@@ -204,6 +205,9 @@ export default function TripHistoryPage() {
                           <td>{trip.driver}</td>
                           <td>{trip.vehicle}</td>
                           <td>{cargoLabel(trip)}</td>
+                          <td className="ts-history-date">
+                            {trip.arrivalDate ? `${formatKey(trip.arrivalDate)} · ${trip.eta}` : trip.eta}
+                          </td>
                           <td>
                             <span className={`ts-history-stage ${stageClass(trip.stage)}`}>{trip.stage}</span>
                           </td>
@@ -223,7 +227,7 @@ export default function TripHistoryPage() {
                         </tr>
                         {isOpen && (
                           <tr className="ts-history-detail" id={detailId}>
-                            <td colSpan={10}>
+                            <td colSpan={11}>
                               <TripTimeline trip={trip} state={events[trip.id]} />
                             </td>
                           </tr>

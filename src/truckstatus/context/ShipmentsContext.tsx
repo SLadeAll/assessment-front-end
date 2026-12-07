@@ -35,6 +35,11 @@ interface ShipmentsContextValue {
   /** Viaje que espera confirmación para finalizarse. */
   finishingShipment: Shipment | null
   error: string | null
+  /** Ids de las tarjetas contraídas. */
+  collapsedIds: ReadonlySet<string>
+  toggleCollapsed: (id: string) => void
+  /** Contrae (true) o expande (false) todas las tarjetas visibles. */
+  setAllCollapsed: (collapsed: boolean) => void
   stats: { active: number; moving: number; alerts: number }
   setFilter: (filter: Filter) => void
   setQuery: (query: string) => void
@@ -62,6 +67,17 @@ const ShipmentsContext = createContext<ShipmentsContextValue | null>(null)
 /** Prefijo de los viajes creados localmente que el servidor aún no confirma. */
 const TEMP_ID_PREFIX = 'Nuevo-'
 
+const COLLAPSED_KEY = 'truckstatus:collapsed'
+
+const readCollapsed = (): Set<string> => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')
+    return new Set(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
 const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : 'Ocurrió un error inesperado')
 
 export function ShipmentsProvider({ children }: { children: ReactNode }) {
@@ -76,6 +92,24 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
   const [finishingId, setFinishingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const tempCounter = useRef(0)
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(readCollapsed)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedIds]))
+    } catch {
+      // Sin localStorage (modo privado): el estado sólo dura la sesión.
+    }
+  }, [collapsedIds])
+
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
 
   /** Trae viajes y estadísticas del servidor. */
   const load = useCallback(
@@ -260,6 +294,11 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
   const editingShipment = useMemo(() => shipments.find((s) => s.id === editingId) ?? null, [shipments, editingId])
   const finishingShipment = useMemo(() => shipments.find((s) => s.id === finishingId) ?? null, [shipments, finishingId])
 
+  const setAllCollapsed = useCallback(
+    (collapsed: boolean) => setCollapsedIds(collapsed ? new Set(visibleShipments.map((s) => s.id)) : new Set()),
+    [visibleShipments],
+  )
+
   const value = useMemo<ShipmentsContextValue>(
     () => ({
       shipments,
@@ -273,6 +312,9 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       editingShipment,
       finishingShipment,
       error,
+      collapsedIds,
+      toggleCollapsed,
+      setAllCollapsed,
       stats,
       setFilter,
       setQuery,
@@ -292,7 +334,7 @@ export function ShipmentsProvider({ children }: { children: ReactNode }) {
       confirmFinish,
       dismissError: () => setError(null),
     }),
-    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, editingShipment, finishingShipment, error, stats, refresh, moveShipment, confirmIncident, addShipment, openEditShipment, updateShipment, requestFinish, confirmFinish],
+    [shipments, visibleShipments, filter, query, lastUpdated, draggingId, pendingIncident, isNewShipmentOpen, editingShipment, finishingShipment, error, collapsedIds, toggleCollapsed, setAllCollapsed, stats, refresh, moveShipment, confirmIncident, addShipment, openEditShipment, updateShipment, requestFinish, confirmFinish],
   )
 
   return <ShipmentsContext.Provider value={value}>{children}</ShipmentsContext.Provider>

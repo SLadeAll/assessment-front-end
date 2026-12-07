@@ -3,7 +3,7 @@ import { useShipments } from '../context/ShipmentsContext'
 import { FILTERS } from '../lib/shipments'
 
 export default function BoardTools() {
-  const { filter, setFilter, query, setQuery, visibleShipments } = useShipments()
+  const { filter, setFilter, query, setQuery, visibleShipments, collapsedIds, setAllCollapsed } = useShipments()
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -18,6 +18,7 @@ export default function BoardTools() {
   }, [])
 
   const count = visibleShipments.length
+  const allCollapsed = count > 0 && visibleShipments.every((s) => collapsedIds.has(s.id))
   return (
     <section className="ts-tools" aria-label="Filtros del tablero">
       <div className="ts-segmented" role="group" aria-label="Filtrar viajes">
@@ -43,6 +44,9 @@ export default function BoardTools() {
         />
         <kbd aria-hidden="true">⌘K</kbd>
       </label>
+      <button type="button" className="ts-btn ts-btn--ghost ts-btn--sm" onClick={() => setAllCollapsed(!allCollapsed)} disabled={count === 0}>
+        {allCollapsed ? 'Expandir todas' : 'Contraer todas'}
+      </button>
       <p className="ts-visible-count" aria-live="polite">
         {count} {count === 1 ? 'viaje visible' : 'viajes visibles'}
       </p>
