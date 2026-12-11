@@ -105,6 +105,29 @@ export interface ShipmentEvent {
   createdAt: string
 }
 
+/** Viajes del historial por página. */
+export const HISTORY_PAGE_SIZE = 10
+
+/** Respuesta de GET /api/shipments/history. */
+export interface HistoryPage {
+  items: Shipment[]
+  /** Viajes que cumplen el filtro, en todas las páginas. */
+  total: number
+  page: number
+  pageSize: number
+  /** 0 si no hay resultados. */
+  totalPages: number
+}
+
+/** Parámetros de GET /api/shipments/history. `from` y `to` son días "YYYY-MM-DD", incluidos. */
+export interface HistoryQuery {
+  from: string
+  to: string
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
 export interface ShipmentStats {
   activeCount: number
   movingCount: number

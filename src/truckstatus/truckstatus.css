@@ -1142,3 +1142,21 @@
   line-height: 1;
   cursor: pointer;
 }
+
+/* ── Historial paginado ───────────────────────────────────── */
+.ts-history-total b { color: var(--ink); font-weight: 700; }
+.ts-history-wrap.is-loading { opacity: 0.55; transition: opacity 0.15s; }
+.ts-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ts-pagination p { margin: 0; }
+.ts-pagination b { color: var(--ink); }
+.ts-pagination .ts-card-action:disabled { opacity: 0.4; cursor: default; }
+.ts-export { margin-left: auto; }
+.ts-export:disabled { opacity: 0.45; cursor: default; }

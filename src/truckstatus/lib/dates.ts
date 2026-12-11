@@ -58,7 +58,8 @@ export const formatShortKey = (key: string) => {
   return `${part(date, { day: '2-digit' }, 'UTC')} ${part(date, { month: 'short' }, 'UTC')}`
 }
 
-export const PERIODS = ['Todos', 'Mes', 'Semana', 'Día'] as const
+// Sin opción "Todos": el historial siempre se pide acotado a un periodo.
+export const PERIODS = ['Mes', 'Semana', 'Día'] as const
 export type Period = (typeof PERIODS)[number]
 
 export interface DateRange {
@@ -69,8 +70,7 @@ export interface DateRange {
 }
 
 /** Rango del periodo que contiene el día `anchor`. Las semanas van de lunes a domingo. */
-export const periodRange = (period: Period, anchor: string): DateRange | null => {
-  if (period === 'Todos') return null
+export const periodRange = (period: Period, anchor: string): DateRange => {
   if (period === 'Día') return { from: anchor, to: anchor, label: formatLongDate(fromKey(anchor), 'UTC') }
 
   if (period === 'Semana') {
